@@ -1,0 +1,15 @@
+# Notes locales (mémoire perso temporaire)
+ROBOT.local.md
+CLAUDE.local.md
+
+# Claude Code state
+.claude/cache/
+.claude/.tmp/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode/
+.idea/
