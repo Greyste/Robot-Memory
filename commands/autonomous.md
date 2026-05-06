@@ -8,13 +8,25 @@ Boucle à exécuter :
 2. **Plan court** (1-3 lignes en réponse) — pas de plan complet sauf si la tâche est complexe (alors basculer en `/plan`).
 3. **Code + tests locaux** — lint + types + tests passent en local AVANT push (pre-push gate ROBOT.md §5).
 4. **Push + PR draft** (= `/ship`).
-5. **Watch CI** :
-   - Si `subscribe_pr_activity` actif : ne rien faire, l'event arrive.
-   - Sinon : Monitor poll 1 min sur le statut.
-6. **Si CI verte** → squash-merge auto.
-7. **Si CI rouge** → fix d'abord, ne pas empiler de nouvelles PRs par-dessus.
-8. **Toutes les 5-10 PRs** ou tâches lourdes : savepoint (`/savepoint`).
-9. **Quand le ROI décroît** (composants UI brittle, tests I/O lourds, dataset complexe) : STOP et bilan avec le diagnostic ROI.
+5. **Watch CI — `subscribe_pr_activity` ≠ outil de merge auto** :
+   - **Pré-check** : `pull_request_read get_check_runs` sur le commit HEAD. Si liste vide ET ce repo n'a manifestement pas de CI → squash-merge directement, ne pas faire semblant d'attendre.
+   - **Si CI active** : `subscribe_pr_activity` capture **les échecs CI et les review comments uniquement**. PAS les succès silencieux. Donc subscribe ne suffit JAMAIS pour merger sur succès.
+   - **Re-check actif requis** pour merger sur succès : `pull_request_read get_check_runs` à intervalle = (durée typique CI / 2). Plafond à durée typique × 3 sans résolution → escalade.
+     - Phield CI typique ≈ 3 min → re-check à 90 s, puis 3 min, puis 4.5 min.
+     - Calisthenia CI typique ≈ 2-3 min → idem.
+   - **Si CI verte ET PR draft** → marker ready + squash-merge **sans demander confirmation** (la convention squash-merge default ROBOT.md §4 vaut autorisation).
+   - **Si CI verte ET PR ready** → squash-merge directement.
+6. **Si CI rouge** → fix d'abord, ne pas empiler de nouvelles PRs par-dessus.
+7. **Toutes les 5-10 PRs** ou tâches lourdes : savepoint (`/savepoint`).
+8. **Quand le ROI décroît** (composants UI brittle, tests I/O lourds, dataset complexe) : STOP et bilan avec le diagnostic ROI.
+
+### Anti-pattern explicite
+
+❌ **"Souscrit aux events, j'attends"** + silence indéfini = JAMAIS faire. Confirmé sur 2 PRs (Phield #93, Calisthenia #70) où subscribe seul a produit 8-9 min de silence avant relance manuelle, parce que la CI est passée verte sans event de notification (subscribe ne notifie pas le succès).
+
+❌ **Mal interpréter "j'attends les events"** comme "ne fais rien jusqu'à event". La règle est "pas de sleep passif", pas "passivité event-driven". Re-check actif requis quoi qu'il arrive.
+
+❌ **Demander "je merge ?"** quand CI verte sur PR draft. La convention squash-merge default est l'autorisation préalable.
 
 Garde-fous :
 - **Une PR = une intention** — ne pas mélanger 2 sujets dans le même push.

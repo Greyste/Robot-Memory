@@ -10,27 +10,40 @@
 
 ## Pour attendre une CI GitHub
 
-### Option A — déjà subscribed
+> ⚠️ **Important** : `subscribe_pr_activity` ne notifie que **les échecs CI et les review comments**. **PAS les succès silencieux.** Donc subscribe seul ne permet JAMAIS de merger sur succès — il faut toujours un mécanisme actif de re-check.
+
+### Option A — Re-check actif (recommandé pour merger sur succès)
+
+À intervalle = (durée typique CI / 2), appelle `pull_request_read get_check_runs`. Plafond à durée typique × 3 sans résolution → escalade (CI bloquée ? infra down ?).
+
 ```
-subscribe_pr_activity(pull_number=NN)
+# Pseudo-code session Claude
+status = pull_request_read(method="get_check_runs", pullNumber=NN)
+if all(check.conclusion == "success" for check in status.check_runs):
+    merge_pull_request(method="squash")
+elif any(check.conclusion == "failure" for check in status.check_runs):
+    # fix
+elif still_in_progress and elapsed < typical_duration * 3:
+    # wait (durée_typique / 2) puis re-check
+else:
+    # escalade
 ```
-Puis ne rien faire. Les événements arrivent en `<github-webhook-activity>` et réveillent la session. Continue avec autre chose en attendant.
 
-### Option B — Monitor poll 1 min
-Si pas subscribed (ou sub indispo), utilise `Monitor` avec une boucle until :
+### Option B — Subscribe + re-check (best of both)
 
-```bash
-until gh pr checks NN --watch; do sleep 60; done
-```
+`subscribe_pr_activity` capture les **échecs et review comments** (réveil immédiat sur problème). En parallèle, re-check actif comme Option A pour le succès silencieux.
 
-Le `Monitor` notifie à la fin, pas besoin de poll Claude-side.
+### Option C — Bloquant court (acceptable hors session Claude)
 
-### Option C — bloquant court (acceptable)
-Si tu sais que la CI prend < 2 min et que tu veux merger juste après :
+Pour script shell hors session, `gh pr checks --watch` est valide :
 ```bash
 gh pr checks NN --watch && gh pr merge NN --squash
 ```
-Une seule commande, pas de boucle Claude.
+Mais **dans une session Claude, NE JAMAIS** utiliser un sleep > 30 s ou un watch bloquant — ça gèle le main loop.
+
+### ❌ Option à ne pas confondre — "déjà subscribed donc je ne fais rien"
+
+C'est le bug confirmé sur Phield PR #93 et Calisthenia PR #70 : subscribe seul, pas de re-check, CI verte sans event → 8-9 min de silence avant relance manuelle. La règle "pas de sleep passif" (ROBOT.md §5) ≠ "passivité event-driven autorisée".
 
 ## Pour attendre un déploiement Cloudflare / Railway
 

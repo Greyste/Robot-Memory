@@ -125,7 +125,20 @@ Le `ROBOT.md` créé dans ce repo intègre déjà tout ça. La structure :
 
 ## 6. Questions ouvertes
 
-1. **Migration Phield `lessons.md` racine → `tasks/lessons.md`** : à faire au prochain savepoint Phield ? (Cosmétique, mais aligne sur Calisthenia.)
-2. **Adoption format sprint Calisthenia dans Phield todo.md** : utile vu le volume Phield ?
+1. **Migration Phield `lessons.md` racine → `tasks/lessons.md`** : ✅ **fait** dans Phield PR #93 (squash-merged dans main).
+2. **Adoption format sprint Calisthenia dans Phield todo.md** : ✅ **fait** dans Phield PR #93 (convention écrite dans ROBOT.md § Conventions de format, pas de rewrite historique).
 3. **Skills templates** : créer un dossier `Robot-Memory/skills-templates/` avec les 5 skills proposés (en attente de validation).
 4. **Repo claude-rules existant** : ce Robot-Memory remplace claude-rules ou cohabite ?
+
+## 7. PRs d'harmonisation — historique d'application
+
+| Repo | PR | Statut | Notes |
+|---|---|---|---|
+| `Greyste/calisthenia-rpg` | [#70](https://github.com/Greyste/calisthenia-rpg/pull/70) | mergée (60e66da) + lesson capture (b136da8) | Déjà ~95 % conforme avant. Renommage CLAUDE.md → ROBOT.md + stub + .gitignore snippet. |
+| `Greyste/pharos` (Phield) | [#93](https://github.com/Greyste/pharos/pull/93) | mergée (f9d76bd) | Renommage + slim ROBOT.md (163 L) + déplacement `lessons.md` + `todo.md` vers `tasks/` + format sprint pour les nouveaux. |
+
+### Bug observé sur les 2 PRs (intégré comme règle ROBOT.md §5 + commands/autonomous.md)
+
+Les 2 sessions ont buté sur le même piège : `subscribe_pr_activity` puis silence prolongé (8-9 min) parce que la CI est passée verte sans event de notification. La souscription ne notifie que **les échecs CI et les review comments**, pas les succès silencieux.
+
+**Règle ajoutée** (PR Robot-Memory #4) : re-check actif via `pull_request_read get_check_runs` à intervalle = (durée typique CI / 2), squash-merge auto sur succès sans demander confirmation. Détail dans `commands/autonomous.md` § "Watch CI" + `patterns/wait-loops.md`.

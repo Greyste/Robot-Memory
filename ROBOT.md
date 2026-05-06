@@ -70,9 +70,9 @@ Avant chaque `git push`, en local :
 Sur tous mes repos avec CI : lint + types + tests + audits sécu (`pip-audit` HIGH+, `npm audit` HIGH+) gate la merge. Pas de PR mergée si rouge.
 
 ### Wait-loops
-- Si attente CI / merge / event externe : utiliser **Monitor polling 1 min**, jamais `sleep` passif.
-- Si déjà subscribed via `subscribe_pr_activity` : ne rien faire, l'event arrive en `<github-webhook-activity>`.
-- Pour merger automatiquement quand vert : surveiller `pull_request_read` puis `merge_pull_request`.
+- Si attente CI / merge / event externe : utiliser **re-check actif** via `pull_request_read get_check_runs`, jamais `sleep` passif.
+- ⚠️ `subscribe_pr_activity` notifie **les échecs CI et les review comments uniquement**. PAS les succès silencieux. Subscribe seul ne suffit JAMAIS pour merger sur succès — re-check actif requis en parallèle.
+- Pour merger sur succès : re-check `get_check_runs` à intervalle = (durée typique CI / 2), plafond à durée typique × 3. Si verte ET PR draft → marker ready + squash-merge sans demander. Détail dans `commands/autonomous.md` § "Watch CI".
 
 ### Anti-patterns tests
 - **Tests "logique async"** (timing react-query, setQueryData) : si 2 échecs consécutifs → abandonner et déléguer à Playwright e2e. Pattern récurrent, ne pas s'enliser.
@@ -216,4 +216,6 @@ En autonome ou pas, **avant de dire "à toi de faire"** : vérifier qu'aucun MCP
 - ❌ Copier-coller un mega-CLAUDE.md de 800 lignes (cf. §8 — slim + skills)
 - ❌ Reprendre les mêmes tests "logique async" qui échouent (cf. §5)
 - ❌ Sleep passif pour attendre CI (cf. §5 wait-loops)
+- ❌ "Souscrit aux events, j'attends" + silence indéfini quand CI verte sans event (cf. §5 wait-loops, confirmé Phield #93 + Calisthenia #70)
+- ❌ Demander "je merge ?" quand CI verte sur PR draft — la convention squash-merge default est l'autorisation préalable
 - ❌ Inventer une commande / un CLI sans l'avoir vu dans le projet
