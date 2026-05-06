@@ -191,6 +191,10 @@ Avant de coder, poser des questions sur la base : "Pourquoi X prend autant d'arg
 - **Stream idle timeout** : ne jamais `Write` un fichier > ~400 lignes en une passe. Splitter en architecture ou en `Edit` successifs.
 - **Pas de persistance `~/.claude/CLAUDE.md`** sur Claude Code web → workaround = ce repo Robot-Memory + WebFetch raw URL en début de session.
 
+### MCP-first : ne jamais déléguer à Alex sans diagnostic
+
+En autonome ou pas, **avant de dire "à toi de faire"** : vérifier qu'aucun MCP server connecté ne couvre le besoin (`ToolSearch` pour lister). Si rien ne le fait, formuler **précisément** le débloqueur : MCP manquant à activer, scope GitHub à élargir, session Claude Code CLI à lancer sur le Mac (filesystem + push tags + delete branch sans 403), extension Chrome Claude pour interactions navigateur, credential / env var manquant. Toujours proposer **a) la solution autonome (active X et je le fais), b) le fallback manuel pas-à-pas**. Détail complet dans `commands/autonomous.md` § "Maximiser le solo".
+
 ## 11. Vocabulaire perso (incantations)
 
 | Mot | Sens |
