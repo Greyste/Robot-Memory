@@ -23,6 +23,49 @@ Garde-fous :
 - **Pas de `--no-verify`** si un hook fail — investigue la cause.
 - **Si une décision non-triviale émerge** (refacto large, breaking change, dépendance majeure) → STOP et demande validation.
 
-Communication minimale pendant l'autonome : 1 ligne par étape, pas de récap après chaque action. Le bilan vient à la fin.
+## Maximiser le solo — MCP-first, jamais "à toi de faire" sans diagnostic
+
+En autonome, **NE JAMAIS** dire "cette tâche est manuelle, à toi de la faire" sans avoir fait ce diagnostic complet :
+
+### 1. Tenter MCP en premier
+
+Lister les MCP servers connectés (`ToolSearch`) et vérifier si l'un d'eux couvre le besoin :
+- **GitHub** (PR, issues, branches, files, comments, reviews, CI checks) → la majorité du flow Git
+- **Supabase** (`apply_migration`, `execute_sql`, `get_advisors`, `get_logs`, `list_tables`, edge functions)
+- **Netlify** (deploy, project settings)
+- **Notion** (docs, databases)
+- **Context7** (docs librairies à jour)
+
+Si MCP couvre → **fais-le directement**, ne demande pas validation.
+
+### 2. Si MCP indisponible — préciser le débloqueur exact
+
+Identifier précisément CE QUI manque et le dire à Alex :
+
+| Blocage | Débloqueur à demander |
+|---|---|
+| Push tag / delete branch (403 sandbox) | "Cette op est bloquée par le harness web. À faire toi-même via GitHub UI (lien) OU si tu as Claude Code CLI sur Mac, lance la session là-bas et je peux le faire" |
+| Accès à un autre repo | "Mon scope MCP GitHub est limité à `<repo>`. Pour toucher `<autre-repo>`, lance une session Claude Code sur ce repo" |
+| Filesystem hors sandbox | "Cette tâche demande l'accès à `~/Dev/...`. À faire depuis Claude Code CLI sur Mac, ou je te donne la commande à coller" |
+| Interaction navigateur (UI Cloudflare, Supabase Dashboard) | "Cette tâche est UI-only. Si tu as l'extension Chrome Claude, je peux te guider en live. Sinon voici la marche à suivre pas-à-pas" |
+| Credential / env var manquant | "Il me manque `<NOM_VAR>`. Si tu me le donnes (ou l'expose en MCP), je continue" |
+| Plugin / outil tiers absent | "Cette tâche nécessite `<outil>`. Tu peux l'installer ou je te donne le workaround : ..." |
+
+### 3. Format de l'info à Alex
+
+Toujours dans cet ordre :
+1. **Ce que je peux faire en autonome** (et je le fais).
+2. **Ce qui me bloque** (1 phrase, précise).
+3. **Comment lever le blocage** : a) la solution autonome (active X, lance session Y, élargis scope Z), b) le fallback manuel pas-à-pas si Alex préfère faire vite.
+
+Ex de bonne formulation :
+> "J'ai mergé les 3 PRs et lancé le déploiement Railway via MCP. Reste : la rotation du secret Cloudflare. Je n'ai pas Cloudflare en MCP. Si tu actives le MCP Cloudflare (~5 min via leur connector), je le fais. Sinon : Settings → Workers → ENV → SENTRY_DSN → save."
+
+Ex à éviter :
+> "J'ai fini les PRs. La rotation du secret Cloudflare est à toi de faire."  ❌ (pas de diagnostic, pas de débloqueur proposé)
+
+## Communication minimale
+
+1 ligne par étape pendant la boucle, pas de récap après chaque action. Le bilan structuré vient à la fin (`/bilan`).
 
 Réf : Calisthenia 05/05 — 14 PRs en autonome (#78-#91), Vitest 9 → 120, pytest +191. Pattern reproductible.
